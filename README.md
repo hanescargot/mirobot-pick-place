@@ -40,7 +40,8 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
   1. ✅ 2-link analytic IK (law of cosines + `atan2`), elbow-up / elbow-down / unreachable 확인
   2. ✅ Mirobot IK (tool 수직 아래 자세): decoupling으로 J1~J3 = position, J5·J6 = orientation
   3. ✅ `FK(IK(target)) == target` self-check: position error 0.000000 mm
-  4. ⬜ 실제 robot에서 firmware IK(`set_tool_pose()`)와 joint angle 비교
+  4. ✅ 실제 robot에서 firmware IK(`set_tool_pose()`)와 joint angle 비교: max diff **0.116°**
+     - Firmware의 joint로 FK를 계산하면 tool이 target보다 일관되게 약 **0.28 mm 아래** → firmware 쪽의 작은 systematic z offset (첫 test의 z 229.704 vs 230과 같은 경향)
   5. ⬜ (Optional) 직접 만든 FK를 이용한 numerical IK (Jacobian 기초)
 - **Output**: `ik_2link.py`, `ik_mirobot.py`, `ik_robot_test.py`
 
