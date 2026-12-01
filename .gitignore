@@ -9,3 +9,6 @@ __pycache__/
 # Editor
 .vscode/
 docs/portfolio_tips.md
+
+# C++ build
+cpp/build/
