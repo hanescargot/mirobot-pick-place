@@ -45,11 +45,15 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
   5. ⏭️ (Optional, later) 직접 만든 FK를 이용한 numerical IK (Jacobian 기초): 이번 project는 analytic IK로 충분해서 보류
 - **Output**: `ik_2link.py`, `ik_mirobot.py`, `ik_robot_test.py`
 
-### Step 3. Forward Kinematics (C++ / Eigen) 🔄
+### Step 3. Forward Kinematics (C++ / Eigen) ✅
 **"같은 수학을 robot software의 실제 언어로"**
 - **Why**: Industrial robot software는 performance 때문에 C++로 작성되는 경우가 많다. Python으로 검증한 algorithm을 C++로 옮기며 두 language의 결과가 일치하는지 확인한다.
 - **What**: Eigen library로 FK 재구현, Python version과 같은 test data로 검증
-- **Output**: C++ FK module, Python vs C++ 결과 비교
+  1. ✅ CMake + Eigen 3.4 build 환경 (`hello_eigen`)
+  2. ✅ `rot_x/y/z`, `rot`, `trans`, 6-axis chain을 Eigen으로 구현
+  3. ✅ `data/fk_samples.csv`로 검증: max position error **0.012 mm**, max orientation error **0.001°** (Python과 같은 수준)
+- **Output**: `cpp/fk_6axis.cpp`, `cpp/CMakeLists.txt`
+- **Visual**: [rot_x · rot_y · rot_z 회전 행렬 인터랙티브 그림](https://hanescargot.github.io/mirobot-pick-place/docs/visuals/rotation-matrices.html) ([source](docs/visuals/rotation-matrices.html))
 
 ### Step 4. Vision
 **"Camera는 block을 어떻게 찾는가"**

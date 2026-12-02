@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirobot 회전 행렬</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 짧은 머리말 → 축별 3D 패널 3개(드래그로 시점 회전) → 읽는 법 */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --fg: #1b2230;
+  --muted: #5d6675;
+  --line: #d6dce5;
+  --ax-x: #d1453b;
+  --ax-y: #23934a;
+  --ax-z: #2f6fd6;
+  --accent: #b97a00;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2d3542;
+    --ax-x: #ff7d70; --ax-y: #5fd27c; --ax-z: #72a6ff; --accent: #f2b544; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2d3542;
+  --ax-x: #ff7d70; --ax-y: #5fd27c; --ax-z: #72a6ff; --accent: #f2b544; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 8px; max-width: 70ch; }
+h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 36px); line-height: 1.15; margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--muted); font-size: 13px; }
+button {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+  display: grid; gap: 12px; min-width: 0;
+}
+.panel h2 { font-family: var(--font-mono); font-size: 20px; margin: 0; font-weight: 600; }
+.panel h2 .ax { padding: 0 2px; }
+.meta { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+canvas { width: 100%; aspect-ratio: 1 / 1; max-width: 100%; display: block; cursor: grab; touch-action: pan-y; border-radius: 8px; }
+canvas:active { cursor: grabbing; }
+.ctrl { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctrl output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.flip { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+.flip input { accent-color: var(--ax-x); }
+.panel.wrong .flipnote { display: block; }
+.flipnote { display: none; font-size: 13px; color: var(--ax-x); margin: 0; }
+.matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 6px; position: relative; padding: 0 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.matrix::before, .matrix::after { content: ""; position: absolute; top: 26px; bottom: 0; width: 7px; border: 2px solid var(--muted); }
+.matrix::before { left: 0; border-right: none; }
+.matrix::after { right: 0; border-left: none; }
+.mh { text-align: center; font-size: 12px; font-weight: 600; padding-bottom: 4px; }
+.cell { text-align: center; padding: 4px 0; border-radius: 4px; display: grid; line-height: 1.25; }
+.cell .v { font-size: 15px; }
+.cell .s { font-size: 11px; color: var(--muted); }
+.cell.c0 { background: color-mix(in srgb, var(--ax-x) 9%, transparent); }
+.cell.c1 { background: color-mix(in srgb, var(--ax-y) 9%, transparent); }
+.cell.c2 { background: color-mix(in srgb, var(--ax-z) 9%, transparent); }
+.notes { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.notes h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 75ch; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 14px; min-width: 420px; }
+th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 13px; }
+.x { color: var(--ax-x); } .y { color: var(--ax-y); } .z { color: var(--ax-z); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>rot_x · rot_y · rot_z</h1>
+    <p>각 패널은 한 축을 기준으로 θ만큼 돌렸을 때 기본 화살표 <span class="x">x</span>, <span class="y">y</span>, <span class="z">z</span>가 어디로 가는지 보여 줍니다. 굵은 화살표 <b>x′ y′ z′</b>가 회전 뒤 위치이고, 그 좌표가 그대로 아래 matrix의 <b>column</b>입니다.</p>
+  </header>
+  <div class="toolbar">
+    <span>그림을 좌우·위아래로 드래그하면 보는 방향이 바뀝니다 (세 패널 공통).</span>
+    <button type="button" id="resetView">시점 초기화</button>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <section class="notes">
+    <h2>읽는 법</h2>
+    <ul>
+      <li><b>column = 기본 화살표가 도착한 곳.</b> 1번째 column은 x 화살표 (1,0,0)이 회전 뒤 간 위치, 2번째는 y, 3번째는 z입니다.</li>
+      <li><b>회전축 화살표는 움직이지 않습니다.</b> 그래서 rot_z는 3번째 column이 (0,0,1), rot_y는 2번째가 (0,1,0), rot_x는 1번째가 (1,0,0)입니다.</li>
+      <li><b>+θ 방향은 오른손 법칙:</b> 엄지를 회전축 + 방향으로 두면 나머지 손가락이 감기는 방향입니다. rot_z는 <span class="x">x</span> → <span class="y">y</span>, rot_y는 <span class="z">z</span> → <span class="x">x</span>, rot_x는 <span class="y">y</span> → <span class="z">z</span> 순서로 돕니다.</li>
+      <li><b>s와 −s 자리를 바꾸면 −θ 회전</b>이 됩니다. 각 패널의 체크박스로 확인해 보세요. rot_x에서 겪었던 버그가 바로 이것입니다.</li>
+      <li>rot_y만 <code>s</code>가 오른쪽 위에 있어 다른 둘과 모양이 달라 보입니다. 회전 순서가 z → x라서 그렇고, (z, x) 순서로 다시 읽으면 rot_z와 같은 2D 회전입니다.</li>
+    </ul>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>함수</th><th>회전축</th><th>Mirobot joint</th><th>FK chain (fk_6axis)</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">rot_z</td><td class="z">z (위)</td><td>J1 베이스 회전, J6 끝단 회전</td><td class="mono">1번, 10번</td></tr>
+          <tr><td class="mono">rot_y</td><td class="y">y (옆)</td><td>J2 어깨, J3 팔꿈치, J5 손목 꺾기</td><td class="mono">3번, 5번, 9번</td></tr>
+          <tr><td class="mono">rot_x</td><td class="x">x (앞)</td><td>J4 아랫팔 회전</td><td class="mono">7번</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const PANELS = [
+    { name: "rot_z", axis: 2, pair: [0, 1], joints: "J1 베이스 회전 · J6 끝단 회전", dir: ["x", "y"],
+      sym: [["c", "−s", "0"], ["s", "c", "0"], ["0", "0", "1"]] },
+    { name: "rot_y", axis: 1, pair: [2, 0], joints: "J2 어깨 · J3 팔꿈치 · J5 손목 꺾기", dir: ["z", "x"],
+      sym: [["c", "0", "s"], ["0", "1", "0"], ["−s", "0", "c"]] },
+    { name: "rot_x", axis: 0, pair: [1, 2], joints: "J4 아랫팔 회전", dir: ["y", "z"],
+      sym: [["1", "0", "0"], ["0", "c", "−s"], ["0", "s", "c"]] },
+  ];
+  const AX = ["x", "y", "z"];
+  const VIEW0 = { az: 35, el: 22 };
+  const view = { az: VIEW0.az, el: VIEW0.el };
+
+  function rotM(axis, deg) {
+    const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+    if (axis === 2) return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+    if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+    return [[1, 0, 0], [0, c, -s], [0, s, c]];
+  }
+  const col = (M, j) => [M[0][j], M[1][j], M[2][j]];
+  const flipSym = (t) => (t === "s" ? "−s" : t === "−s" ? "s" : t);
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function project(p, size) {
+    const az = view.az * Math.PI / 180, el = view.el * Math.PI / 180;
+    const r = [-Math.sin(az), Math.cos(az), 0];
+    const u = [-Math.sin(el) * Math.cos(az), -Math.sin(el) * Math.sin(az), Math.cos(el)];
+    const d = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const k = size * 0.34;
+    return { x: size / 2 + dot(p, r) * k, y: size * 0.54 - dot(p, u) * k, depth: dot(p, d) };
+  }
+
+  const grid = document.getElementById("grid");
+  const states = PANELS.map((P, idx) => {
+    const el = document.createElement("article");
+    el.className = "panel";
+    const axC = AX[P.axis];
+    el.innerHTML = `
+      <h2>${P.name}(θ)</h2>
+      <div class="meta">
+        <span>회전축 <b class="${axC}">${axC}</b> · 회전 방향 <b class="${P.dir[0]}">${P.dir[0]}</b> → <b class="${P.dir[1]}">${P.dir[1]}</b></span>
+        <span>Mirobot: ${P.joints}</span>
+      </div>
+      <canvas aria-label="${P.name} 3D 그림"></canvas>
+      <div class="ctrl">
+        <label for="th-${idx}">θ</label>
+        <input type="range" id="th-${idx}" min="-180" max="180" step="1" value="30">
+        <output id="out-${idx}">30°</output>
+      </div>
+      <label class="flip"><input type="checkbox" id="flip-${idx}"> s와 −s 자리 바꿔 보기</label>
+      <p class="flipnote">지금 matrix는 ${P.name}(−θ)와 같습니다. 화살표가 반대 방향으로 돕니다.</p>
+      <div class="matrix" aria-live="polite"></div>`;
+    grid.appendChild(el);
+    return {
+      P, el, canvas: el.querySelector("canvas"), slider: el.querySelector("input[type=range]"),
+      out: el.querySelector("output"), flip: el.querySelector("input[type=checkbox]"),
+      matrix: el.querySelector(".matrix"),
+    };
+  });
+
+  function arrow(ctx, a, b, color, width, size) {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+    if (L < size * 0.04) return;
+    const ux = dx / L, uy = dy / L, h = Math.min(size * 0.045, L * 0.5), w = h * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - ux * h - uy * w, b.y - uy * h + ux * w);
+    ctx.lineTo(b.x - ux * h + uy * w, b.y - uy * h - ux * w);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function draw(S) {
+    const { P, canvas } = S;
+    const dpr = window.devicePixelRatio || 1;
+    const size = canvas.clientWidth;
+    if (!size) return;
+    if (canvas.width !== Math.round(size * dpr)) { canvas.width = Math.round(size * dpr); canvas.height = Math.round(size * dpr); }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, size, size);
+
+    const colors = [css("--ax-x"), css("--ax-y"), css("--ax-z")];
+    const muted = css("--muted"), accent = css("--accent"), fg = css("--fg");
+    const theta = Number(S.slider.value);
+    const eff = S.flip.checked ? -theta : theta;
+    const M = rotM(P.axis, eff);
+    const O = project([0, 0, 0], size);
+    const font = (px, w) => `${w || 500} ${px}px ${css("--font-mono") || "monospace"}`;
+
+    // 회전 경로 원 (회전축에 수직인 평면의 단위원)
+    const [a, b] = P.pair;
+    const circ = (r, t0, t1, n) => {
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = (t0 + (t1 - t0) * i / n) * Math.PI / 180;
+        const p = [0, 0, 0]; p[a] = Math.cos(t) * r; p[b] = Math.sin(t) * r;
+        pts.push(project(p, size));
+      }
+      return pts;
+    };
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = muted; ctx.lineWidth = 1;
+    ctx.beginPath(); circ(1, 0, 360, 96).forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 원래 축 (점선, 연한 색)
+    for (let i = 0; i < 3; i++) {
+      const e = [0, 0, 0]; e[i] = 1.15;
+      const n = [0, 0, 0]; n[i] = -0.35;
+      const A = project(n, size), B = project(e, size);
+      ctx.globalAlpha = i === P.axis ? 0.9 : 0.45;
+      ctx.setLineDash(i === P.axis ? [] : [5, 4]);
+      ctx.strokeStyle = colors[i]; ctx.lineWidth = i === P.axis ? 2 : 1.2;
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+      ctx.setLineDash([]);
+      const L = [0, 0, 0]; L[i] = 1.3; const LP = project(L, size);
+      ctx.fillStyle = colors[i]; ctx.font = font(Math.max(12, size * 0.04), 600);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(AX[i], LP.x, LP.y);
+      ctx.globalAlpha = 1;
+    }
+
+    // θ 호
+    if (Math.abs(eff) >= 1) {
+      const arc = circ(0.42, 0, eff, Math.max(8, Math.round(Math.abs(eff) / 3)));
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.2;
+      ctx.beginPath(); arc.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke();
+      const e1 = arc[arc.length - 1], e0 = arc[arc.length - 2];
+      arrow(ctx, e0, e1, accent, 2.2, size);
+      const mid = circ(0.56, eff / 2, eff / 2, 1)[0];
+      ctx.fillStyle = accent; ctx.font = font(Math.max(12, size * 0.042), 600);
+      ctx.fillText((S.flip.checked ? "−θ" : "θ"), mid.x, mid.y);
+    }
+
+    // 회전한 기본 화살표 x' y' z' (뒤쪽부터 그림)
+    const vecs = [0, 1, 2].map((j) => ({ j, v: col(M, j), p: project(col(M, j), size) }));
+    vecs.sort((u, v) => u.p.depth - v.p.depth);
+    for (const { j, v, p } of vecs) {
+      arrow(ctx, O, p, colors[j], 3.2, size);
+      const lp = project(v.map((x) => x * 1.17), size);
+      ctx.fillStyle = colors[j]; ctx.font = font(Math.max(13, size * 0.046), 700);
+      ctx.fillText(AX[j] + "′", lp.x, lp.y);
+    }
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(O.x, O.y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function renderMatrix(S) {
+    const { P } = S;
+    const theta = Number(S.slider.value);
+    const eff = S.flip.checked ? -theta : theta;
+    const M = rotM(P.axis, eff);
+    const fmt = (v) => { const r = Math.abs(v) < 0.0005 ? 0 : v; return (r < 0 ? "−" : " ") + Math.abs(r).toFixed(3); };
+    let html = `<div class="mh x">x′</div><div class="mh y">y′</div><div class="mh z">z′</div>`;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const s = S.flip.checked ? flipSym(P.sym[i][j]) : P.sym[i][j];
+      html += `<div class="cell c${j}"><span class="v">${fmt(M[i][j])}</span><span class="s">${s}</span></div>`;
+    }
+    S.matrix.innerHTML = html;
+    S.out.textContent = theta + "°";
+    S.el.classList.toggle("wrong", S.flip.checked);
+  }
+
+  const drawAll = () => states.forEach(draw);
+  states.forEach((S) => {
+    const update = () => { renderMatrix(S); draw(S); };
+    S.slider.addEventListener("input", update);
+    S.flip.addEventListener("change", update);
+    renderMatrix(S);
+
+    let drag = null;
+    S.canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; S.canvas.setPointerCapture(e.pointerId); });
+    S.canvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      view.az -= (e.clientX - drag.x) * 0.5;
+      view.el = Math.max(-85, Math.min(85, view.el + (e.clientY - drag.y) * 0.4));
+      drag = { x: e.clientX, y: e.clientY };
+      drawAll();
+    });
+    const end = () => { drag = null; };
+    S.canvas.addEventListener("pointerup", end);
+    S.canvas.addEventListener("pointercancel", end);
+  });
+
+  document.getElementById("resetView").addEventListener("click", () => { view.az = VIEW0.az; view.el = VIEW0.el; drawAll(); });
+  new ResizeObserver(drawAll).observe(grid);
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll); } catch (e) {}
+  new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+  drawAll();
+})();
+</script>
