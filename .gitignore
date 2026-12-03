@@ -12,3 +12,6 @@ docs/portfolio_tips.md
 
 # C++ build
 cpp/build/
+
+# Webcam captures (용량이 커서 제외, 필요한 것만 docs/images로)
+data/captures/
