@@ -53,7 +53,7 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
   2. ✅ `rot_x/y/z`, `rot`, `trans`, 6-axis chain을 Eigen으로 구현
   3. ✅ `data/fk_samples.csv`로 검증: max position error **0.012 mm**, max orientation error **0.001°** (Python과 같은 수준)
 - **Output**: `cpp/fk_6axis.cpp`, `cpp/CMakeLists.txt`
-- **Visual**: [rot_x · rot_y · rot_z 회전 행렬 인터랙티브 그림](https://hanescargot.github.io/mirobot-pick-place/docs/visuals/rotation-matrices.html) ([source](docs/visuals/rotation-matrices.html))
+- **Visual**: [rot_x · rot_y · rot_z 회전 행렬 인터랙티브 그림](https://hanescargot.github.io/mirobot-pick-place/docs/visuals/rotation-matrices.html)
 
 ### Step 4. Vision
 **"Camera는 block을 어떻게 찾는가"**
