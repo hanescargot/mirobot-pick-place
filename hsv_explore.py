@@ -38,7 +38,7 @@ def to_hsv(bgr):
     TODO 1: cv2.cvtColor로 변환하세요.
     Hint: cv2.cvtColor(이미지, cv2.COLOR_무엇2무엇)
     """
-    raise NotImplementedError("to_hsv를 구현하세요")
+    return cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
 
 
 def red_mask(hsv, s_min=120, v_min=70):
@@ -51,7 +51,9 @@ def red_mask(hsv, s_min=120, v_min=70):
       cv2.inRange(hsv, (H최소, S최소, V최소), (H최대, S최대, V최대))  → 범위 안이면 255
       두 mask 합치기: mask1 | mask2   (pixel마다 "둘 중 하나라도 255면 255")
     """
-    raise NotImplementedError("red_mask를 구현하세요")
+    mask1 = cv2.inRange(hsv, (0, s_min, v_min), (10, 255, 255))     # 빨강 앞쪽: H 0~10
+    mask2 = cv2.inRange(hsv, (170, s_min, v_min), (179, 255, 255))  # 빨강 뒤쪽: H 170~179
+    return mask1 | mask2
 
 
 def channels_image(hsv):

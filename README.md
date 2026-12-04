@@ -59,7 +59,13 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
 **"Camera는 block을 어떻게 찾는가"**
 - **Why**: Robot이 무엇을 집을지 스스로 판단하려면 먼저 "보는" 능력이 필요하다.
 - **What**: OpenCV로 top-down webcam image에서 color 기반 block detection, pixel coordinate 추출
+  1. ✅ Webcam capture (`capture.py`)
+  2. ✅ BGR → HSV, color mask (`hsv_explore.py`)
+  3. ✅ Mask → contour → centroid (u, v): 떨어뜨려 놓은 블록 6개(red/green/blue) 모두 검출 (`detect_blocks.py`)
+  4. ⬜ 실시간 webcam 영상에 적용
 - **Output**: Block detection module, detection 결과 image
+
+  ![Block detection result](docs/images/2026-12-04-block-detection.jpg)
 
 ### Step 5. Camera-Robot Calibration
 **"Camera가 본 위치를 robot은 어떻게 이해하는가"**
