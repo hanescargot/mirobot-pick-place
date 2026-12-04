@@ -62,8 +62,10 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
   1. ✅ Webcam capture (`capture.py`)
   2. ✅ BGR → HSV, color mask (`hsv_explore.py`)
   3. ✅ Mask → contour → centroid (u, v): 떨어뜨려 놓은 블록 6개(red/green/blue) 모두 검출 (`detect_blocks.py`)
-  4. ⬜ 실시간 webcam 영상에 적용
+  4. ✅ 실시간 webcam 영상에 적용: 밝은 조명에서도 6개 모두 검출 (`live_detect.py`, 검출 약 20 ms/frame)
+  5. ⬜ 카메라(위에서 수직)·조명 고정
 - **Output**: Block detection module, detection 결과 image
+- **정리**: [Block detection pipeline 단계별 설명](docs/vision-pipeline.md)
 
   ![Block detection result](docs/images/2026-12-04-block-detection.jpg)
 
