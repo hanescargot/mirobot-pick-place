@@ -69,10 +69,13 @@ PC는 "어디로 가"라는 command만 보내고, IK와 motor control 같은 무
 
   ![Block detection result](docs/images/2026-12-04-block-detection.jpg)
 
-### Step 5. Camera-Robot Calibration
+### Step 5. Camera-Robot Calibration 🔄
 **"Camera가 본 위치를 robot은 어떻게 이해하는가"**
 - **Why**: Camera는 pixel 단위로, robot은 base frame 기준 mm 단위로 세상을 본다. 두 coordinate system을 연결해야 "본 것"을 "집을" 수 있다.
 - **What**: Robot tool로 table 위 4점을 찍어 pixel ↔ robot coordinate homography 계산 (table plane 가정)
+  1. ✅ 가상 데이터로 homography 원리 익히기: 4점으로 H 계산, 검증 점 오차 Max 0.71 mm (`homography_basics.py`)
+  2. ⬜ 실제 calibration 데이터 수집 (robot tool (x, y) + 사진 (u, v))
+  3. ⬜ 실제 H 계산과 오차 측정
 - **Output**: Calibration module, 변환 error 측정 결과
 
 ### Step 6. Pick & Place Integration
